@@ -177,6 +177,11 @@ class TestCOOData(unittest.TestCase):
         self.assertEqual(lines[55], '{ 3 ? }')
         self.assertEqual(len(lines), 56)
 
+    def test_literal_question_mark(self):
+        fixture = COOStub(['?', '?', None], [0, 0, 0], [1, 2, 3])
+        result = self.data.encode_data(fixture, self.attributes)
+        self.assertEqual(next(result), "{ 1 ?,2 '?',3 ? }")
+
     def test_encode_scipy_coo_example(self):
         attributes = (('', ''), ('', ''), ('', ''), ('', ''))
 

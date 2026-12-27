@@ -97,8 +97,9 @@ and have the following keys:
 The above keys must follow the case which were described, i.e., the keys are
 case sensitive. The attribute type ``attribute_type`` must be one of these
 strings (they are not case sensitive): ``NUMERIC``, ``INTEGER``, ``REAL`` or
-``STRING``. For nominal attributes, the ``atribute_type`` must be a list of
-strings.
+``STRING``. For nominal attributes, the ``attribute_type`` must be a list of
+strings. Use ``None`` for missing values. A literal ``'?'`` is preserved in
+string attributes and in nominal attributes that list it as a category.
 
 In this format, the XOR dataset presented above can be represented as a python
 object as::
@@ -401,7 +402,11 @@ def _unescape_sub_callback(match):
     return _UNESCAPE_SUB_MAP[match.group()]
 
 
-def encode_string(s):
+def encode_string(s, attribute_type='STRING'):
+    # An unquoted question mark denotes a missing value. Quote it only
+    # where it can be a literal string or a declared nominal label.
+    if s == '?' and (attribute_type == 'STRING' or s in attribute_type):
+        return "'?'"
     if _RE_QUOTE_CHARS.search(s):
         return "'%s'" % _RE_ESCAPE_CHARS.sub(_unescape_sub_callback, s)
     return s
@@ -487,11 +492,11 @@ class DenseGeneratorData:
                 )
 
             new_data = []
-            for value in inst:
+            for col, value in enumerate(inst):
                 if value is None or value == '' or value != value:
                     s = '?'
                 else:
-                    s = encode_string(str(value))
+                    s = encode_string(str(value), attributes[col][1])
                 new_data.append(s)
 
             current_row += 1
@@ -566,7 +571,7 @@ class COOData:
             if v is None or v == '' or v != v:
                 s = '?'
             else:
-                s = encode_string(str(v))
+                s = encode_string(str(v), attributes[col][1])
             new_data.append("%d %s" % (col, s))
 
         yield " ".join(["{", ','.join(new_data), "}"])
@@ -607,7 +612,7 @@ class LODGeneratorData:
                 if v is None or v == '' or v != v:
                     s = '?'
                 else:
-                    s = encode_string(str(v))
+                    s = encode_string(str(v), attributes[col][1])
                 new_data.append("%d %s" % (col, s))
 
             current_row += 1
